@@ -1,86 +1,15 @@
 import './App.css'
 
-type User = {
-  id: number
-  firstName: string
-  lastName: string
-  email: string
-  image: string
-  age: number
-  phone: string
-  company?: {
-    name: string
-    title: string
-  }
-  address?: {
-    city: string
-    country: string
-  }
-}
-
-type UsersResponse = {
-  users: User[]
-  total: number
-  skip: number
-  limit: number
-}
-
-import { useEffect, useState } from 'react'
-
-const PAGE_SIZE = 10
+import type { ChangeEvent } from 'react'
+import { useState } from 'react'
+import { useUsers } from './hooks/useUsers'
 
 function App() {
-  const [users, setUsers] = useState<User[]>([])
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { users, total, loading, error, totalPages } = useUsers({ search, page })
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function fetchUsers() {
-      try {
-        setLoading(true)
-        setError(null)
-
-        const skip = (page - 1) * PAGE_SIZE
-        const baseUrl = search.trim()
-          ? `https://dummyjson.com/users/search?q=${encodeURIComponent(search.trim())}`
-          : 'https://dummyjson.com/users'
-
-        const url = `${baseUrl}?limit=${PAGE_SIZE}&skip=${skip}`
-
-        const response = await fetch(url, {
-          signal: controller.signal,
-        })
-
-        if (!response.ok) {
-          throw new Error(`Ошибка загрузки: ${response.status}`)
-        }
-
-        const data: UsersResponse = await response.json()
-        setUsers(data.users)
-        setTotal(data.total)
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') {
-          return
-        }
-        setError('Не удалось загрузить пользователей. Попробуйте ещё раз.')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    void fetchUsers()
-
-    return () => controller.abort()
-  }, [page, search])
-
-  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
     setSearch(event.target.value)
     setPage(1)
   }
@@ -99,7 +28,6 @@ function App() {
         <div>
           <h1 className="app-title">Каталог пользователей</h1>
           <p className="app-subtitle">
-            Данные с публичного API `dummyjson.com`
           </p>
         </div>
         <div className="search-wrapper">
@@ -111,7 +39,7 @@ function App() {
             type="text"
             value={search}
             onChange={handleSearchChange}
-            placeholder="Например, Emily"
+            placeholder="Введите имя пользователя"
             className="search-input"
           />
         </div>
